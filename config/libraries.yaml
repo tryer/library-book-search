@@ -1,0 +1,84 @@
+# Library Book Search Configuration
+# This file defines library configurations for different regions
+
+libraries:
+  zibo:
+    name: "淄博市图书馆"
+    type: "opac"
+    base_url: "http://cloud.zblib.org.cn:458"
+    search_url: "http://cloud.zblib.org.cn:458/opac/search"
+    detail_url: "http://cloud.zblib.org.cn:458/opac/book"
+    encoding: "utf-8"
+
+    # Search parameters mapping (based on actual URL)
+    search_params:
+      keyword: "q"
+      page: "start"
+      page_size: "rows"
+      search_way: "searchWay"
+      search_source: "searchSource"
+
+    # Book detail selectors (CSS selectors for scraping)
+    selectors:
+      book_list: ".resultTable tr, .book-list-item, .result-item, tr[onclick], .common-list li"
+      book_title: ".bookmetaTitle a, .book-title, .tit a, .title a, td:nth-child(2) a"
+      book_author: ".author-link, .author, .author-info, td:nth-child(3)"
+      book_isbn: ".isbn, .isbn-info"
+      book_publisher: ".publisher-link, .publisher, .publisher-info"
+      book_year: ".year, .pub-year"
+
+      # Holding information
+      holding_table: ".holding-table tr, .holdings tr, table.holding tr"
+      holding_location: "td:nth-child(1)"
+      holding_callno: "td:nth-child(2)"
+      holding_status: "td:nth-child(3)"
+
+    # Location mapping
+    location_mapping:
+      "一层": { floor: 1, description: "一层借阅区" }
+      "二层": { floor: 2, description: "二层借阅区" }
+      "三层": { floor: 3, description: "三层借阅区" }
+      "少儿": { floor: 1, description: "少儿阅览室" }
+      "自习": { floor: 2, description: "自习室" }
+
+  # Example: Shanghai Library configuration
+  shanghai:
+    name: "上海图书馆"
+    type: "opac"
+    base_url: "https://www.library.sh.cn"
+    search_url: "https://www.library.sh.cn/web/search"
+    encoding: "utf-8"
+    enabled: false
+
+  # Example: Beijing Library configuration
+  beijing:
+    name: "首都图书馆"
+    type: "opac"
+    base_url: "https://www.clcn.net.cn"
+    search_url: "https://www.clcn.net.cn/opac/search"
+    encoding: "utf-8"
+    enabled: false
+
+# Default library to use
+default_library: "zibo"
+
+# Douban configuration
+douban:
+  base_url: "https://book.douban.com"
+  search_url: "https://book.douban.com/subject_search"
+  isbn_url: "https://book.douban.com/isbn"
+  timeout: 10
+
+  selectors:
+    rating: 'strong.rating_num'
+    rating_count: '.rating_people span'
+    summary: '.intro p'
+    book_info: '#info'
+    cover_image: '#mainpic img'
+
+# Application settings
+app:
+  timeout: 15
+  max_retries: 3
+  cache_enabled: true
+  cache_ttl: 3600  # 1 hour

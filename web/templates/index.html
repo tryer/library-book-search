@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>图书馆藏书查询</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+         :root {
+            --primary-color: #2c3e50;
+            --accent-color: #3498db;
+        }
+        
+        body {
+            background-color: #f5f7fa;
+            min-height: 100vh;
+        }
+        
+        .navbar-brand {
+            font-weight: 700;
+            color: var(--primary-color) !important;
+        }
+        
+        .search-container {
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 3rem 1rem;
+        }
+        
+        .search-title {
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+        
+        .search-title h1 {
+            color: var(--primary-color);
+            font-size: 2.5rem;
+            font-weight: 700;
+        }
+        
+        .search-title p {
+            color: #6c757d;
+            font-size: 1.1rem;
+        }
+        
+        .search-form {
+            background: white;
+            padding: 2rem;
+            border-radius: 1rem;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+        }
+        
+        .search-input {
+            font-size: 1.2rem;
+            padding: 1rem 1.5rem;
+            border-radius: 0.5rem;
+            border: 2px solid #e9ecef;
+        }
+        
+        .search-input:focus {
+            border-color: var(--accent-color);
+            box-shadow: 0 0 0 0.2rem rgba(52, 152, 219, 0.25);
+        }
+        
+        .btn-search {
+            background-color: var(--accent-color);
+            border: none;
+            padding: 1rem 2rem;
+            font-size: 1.1rem;
+            font-weight: 600;
+            border-radius: 0.5rem;
+        }
+        
+        .btn-search:hover {
+            background-color: #2980b9;
+        }
+        
+        .library-selector {
+            background-color: #f8f9fa;
+            border-radius: 0.5rem;
+            padding: 1rem;
+            margin-bottom: 1rem;
+        }
+        
+        .feature-card {
+            background: white;
+            border-radius: 1rem;
+            padding: 2rem;
+            text-align: center;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+            transition: transform 0.2s;
+        }
+        
+        .feature-card:hover {
+            transform: translateY(-5px);
+        }
+        
+        .feature-icon {
+            font-size: 2.5rem;
+            margin-bottom: 1rem;
+        }
+        
+        .features-section {
+            padding: 3rem 0;
+        }
+        
+        .result-card {
+            background: white;
+            border-radius: 0.75rem;
+            padding: 1.5rem;
+            margin-bottom: 1rem;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+            transition: box-shadow 0.2s;
+        }
+        
+        .result-card:hover {
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+        }
+        
+        .book-title {
+            color: var(--primary-color);
+            font-weight: 600;
+            font-size: 1.2rem;
+        }
+        
+        .book-meta {
+            color: #6c757d;
+            font-size: 0.9rem;
+        }
+        
+        .availability-badge {
+            font-size: 0.85rem;
+        }
+        
+        .douban-rating {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.25rem;
+        }
+        
+        .rating-score {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: #e09015;
+        }
+        
+        .holdings-table {
+            margin-top: 1rem;
+        }
+        
+        .holdings-table th {
+            background-color: #f8f9fa;
+        }
+        
+        .loading {
+            text-align: center;
+            padding: 3rem;
+        }
+        
+        .spinner {
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid var(--accent-color);
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 1rem;
+        }
+        
+        @keyframes spin {
+            0% {
+                transform: rotate(0deg);
+            }
+            100% {
+                transform: rotate(360deg);
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <nav class="navbar navbar-expand-lg navbar-light bg-white shadow-sm">
+        <div class="container">
+            <a class="navbar-brand" href="/">📚 图书馆藏书查询</a>
+            <div class="d-flex">
+                <select class="form-select" id="librarySelect" style="width: auto;">
+                    {% for lib in libraries %}
+                    <option value="{{ lib.key }}" {% if lib.key == default_library %}selected{% endif %}>
+                        {{ lib.name }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+        </div>
+    </nav>
+
+    <div class="search-container">
+        <div class="search-title">
+            <h1>🔍 搜索图书馆藏书</h1>
+            <p>查询馆藏位置、借阅状态和豆瓣评分</p>
+        </div>
+
+        <div class="search-form">
+            <form id="searchForm">
+                <div class="input-group mb-3">
+                    <input type="text" class="form-control search-input" id="searchInput" placeholder="输入书名、作者或 ISBN..." required>
+                    <button class="btn btn-primary btn-search" type="submit">
+                        搜索
+                    </button>
+                </div>
+                <div class="form-check">
+                    <input class="form-check-input" type="checkbox" id="fetchDouban" checked>
+                    <label class="form-check-label" for="fetchDouban">
+                        同时获取豆瓣评分
+                    </label>
+                </div>
+            </form>
+        </div>
+
+        <div id="results" class="mt-4"></div>
+    </div>
+
+    <div class="container features-section">
+        <div class="row g-4">
+            <div class="col-md-4">
+                <div class="feature-card">
+                    <div class="feature-icon">🏛️</div>
+                    <h5>多图书馆支持</h5>
+                    <p class="text-muted">支持淄博图书馆等多家公共图书馆，可通过配置切换</p>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="feature-card">
+                    <div class="feature-icon">📍</div>
+                    <h5>精准定位</h5>
+                    <p class="text-muted">显示索书号、楼层、书架位置，快速找到藏书</p>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="feature-card">
+                    <div class="feature-icon">⭐</div>
+                    <h5>豆瓣评分</h5>
+                    <p class="text-muted">自动获取豆瓣评分、评价人数和书籍简介</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <footer class="text-center py-4 text-muted">
+        <p>Library Book Search v1.0.0 | Made with mythcode</p>
+    </footer>
+
+    <script>
+        const searchForm = document.getElementById('searchForm');
+        const searchInput = document.getElementById('searchInput');
+        const resultsDiv = document.getElementById('results');
+        const librarySelect = document.getElementById('librarySelect');
+        const fetchDoubanCheckbox = document.getElementById('fetchDouban');
+
+        // 状态管理
+        let currentPage = 1;
+        let currentKeyword = '';
+        let isLoading = false;
+
+        searchForm.addEventListener('submit', async(e) => {
+            e.preventDefault();
+            currentKeyword = searchInput.value.trim();
+            if (!currentKeyword) return;
+            currentPage = 1;
+            await doSearch();
+        });
+
+        async function doSearch() {
+            if (isLoading) return;
+            isLoading = true;
+
+            const library = librarySelect.value;
+            const fetchDouban = fetchDoubanCheckbox.checked;
+
+            resultsDiv.innerHTML = `
+                <div class="loading">
+                    <div class="spinner"></div>
+                    <p>正在搜索...</p>
+                </div>
+            `;
+
+            try {
+                const response = await fetch(`/api/search?q=${encodeURIComponent(currentKeyword)}&library=${library}&page=${currentPage}&douban=${fetchDouban}`);
+                const data = await response.json();
+
+                if (data.books && data.books.length > 0) {
+                    data.library = library;
+                    resultsDiv.innerHTML = renderResults(data);
+                } else {
+                    resultsDiv.innerHTML = `
+                        <div class="alert alert-info">
+                            未找到相关图书，请尝试其他关键词
+                        </div>
+                    `;
+                }
+            } catch (error) {
+                resultsDiv.innerHTML = `
+                    <div class="alert alert-danger">
+                        搜索出错: ${error.message}
+                    </div>
+                `;
+            } finally {
+                isLoading = false;
+            }
+        }
+
+        function renderResults(data) {
+            let html = `
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <span class="text-muted">共找到 ${data.total} 本相关图书</span>
+                    <span class="badge bg-secondary">${data.library_name}</span>
+                </div>
+            `;
+
+            data.books.forEach(book => {
+                        html += `
+                    <div class="result-card" style="cursor: pointer;" onclick="showBookDetail('${book.book_id || ''}', '${data.library}')">
+                        <div class="d-flex justify-content-between align-items-start">
+                            <div class="flex-grow-1">
+                                <h5 class="book-title">${escapeHtml(book.title)} <small class="text-muted fs-6">→</small></h5>
+                                <p class="book-meta">
+                                    ${book.author ? `作者: ${escapeHtml(book.author)} &nbsp;|&nbsp;` : ''}
+                                    ${book.publisher ? `出版社: ${escapeHtml(book.publisher)} &nbsp;|&nbsp;` : ''}
+                                    ${book.isbn ? `ISBN: ${book.isbn}` : ''}
+                                </p>
+                            </div>
+                            <div class="text-end ms-3">
+                                <span class="badge bg-${book.available_count > 0 ? 'success' : 'secondary'} availability-badge">
+                                    可借: ${book.available_count}/${book.total_count}
+                                </span>
+                                ${book.douban && book.douban.rating ? `
+                                    <div class="douban-rating mt-2">
+                                        <span class="rating-score">${book.douban.rating}</span>
+                                        <small class="text-muted">(${formatCount(book.douban.rating_count)}人评价)</small>
+                                    </div>
+                                ` : ''}
+                            </div>
+                        </div>
+                        ${book.holdings && book.holdings.length > 0 ? `
+                            <div class="holdings-table">
+                                <table class="table table-sm table-hover" onclick="event.stopPropagation()">
+                                    <thead>
+                                        <tr>
+                                            <th>馆藏位置</th>
+                                            <th>索书号</th>
+                                            <th>状态</th>
+                                            <th>楼层</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        ${book.holdings.slice(0, 3).map(h => `
+                                            <tr>
+                                                <td>${escapeHtml(h.location)}</td>
+                                                <td><code>${escapeHtml(h.call_number)}</code></td>
+                                                <td class="${h.status_class}">${h.status}</td>
+                                                <td>${h.floor || '-'}</td>
+                                            </tr>
+                                        `).join('')}
+                                        ${book.holdings.length > 3 ? `<tr><td colspan="4" class="text-muted">还有 ${book.holdings.length - 3} 本馆藏...</td></tr>` : ''}
+                                    </tbody>
+                                </table>
+                            </div>
+                        ` : ''}
+                        ${book.douban && book.douban.summary ? `
+                            <div class="mt-2">
+                                <small class="text-muted">
+                                    <strong>简介:</strong> ${escapeHtml(book.douban.summary.substring(0, 120))}${book.douban.summary.length > 120 ? '...' : ''}
+                                </small>
+                            </div>
+                        ` : ''}
+                    </div>
+                `;
+            });
+
+            // 分页控件
+            if (data.has_more || currentPage > 1) {
+                html += `
+                    <nav class="mt-4">
+                        <ul class="pagination justify-content-center">
+                            ${currentPage > 1 ? `
+                                <li class="page-item">
+                                    <a class="page-link" href="#" onclick="goToPage(${currentPage - 1}); return false;">上一页</a>
+                                </li>
+                            ` : ''}
+                            <li class="page-item active">
+                                <span class="page-link">第 ${currentPage} 页</span>
+                            </li>
+                            ${data.has_more ? `
+                                <li class="page-item">
+                                    <a class="page-link" href="#" onclick="goToPage(${currentPage + 1}); return false;">下一页</a>
+                                </li>
+                            ` : ''}
+                        </ul>
+                    </nav>
+                `;
+            }
+
+            return html;
+        }
+
+        function goToPage(page) {
+            currentPage = page;
+            doSearch();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function showBookDetail(bookId, library) {
+            if (bookId) {
+                window.location.href = `/book/${encodeURIComponent(bookId)}?library=${library}`;
+            }
+        }
+
+        function escapeHtml(text) {
+            if (!text) return '';
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        function formatCount(count) {
+            if (!count) return '0';
+            if (count >= 10000) {
+                return (count / 10000).toFixed(1) + '万';
+            }
+            return count.toString();
+        }
+    </script>
+</body>
+
+</html>

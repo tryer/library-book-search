@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>搜索结果 - 图书馆藏书查询</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        :root {
+            --primary-color: #2c3e50;
+            --accent-color: #3498db;
+        }
+        body { background-color: #f5f7fa; min-height: 100vh; }
+        .navbar-brand { font-weight: 700; color: var(--primary-color) !important; }
+        .result-card {
+            background: white;
+            border-radius: 0.75rem;
+            padding: 1.5rem;
+            margin-bottom: 1rem;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+            transition: box-shadow 0.2s;
+        }
+        .result-card:hover { box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1); }
+        .book-title { color: var(--primary-color); font-weight: 600; font-size: 1.2rem; }
+        .book-title a { color: inherit; text-decoration: none; }
+        .book-title a:hover { color: var(--accent-color); }
+        .book-meta { color: #6c757d; font-size: 0.9rem; }
+        .availability-badge { font-size: 0.85rem; }
+        .douban-rating { display: inline-flex; align-items: center; gap: 0.25rem; }
+        .rating-score { font-size: 1.5rem; font-weight: 700; color: #e09015; }
+        .holdings-table { margin-top: 1rem; }
+        .holdings-table th { background-color: #f8f9fa; }
+    </style>
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg navbar-light bg-white shadow-sm">
+        <div class="container">
+            <a class="navbar-brand" href="/">📚 图书馆藏书查询</a>
+        </div>
+    </nav>
+
+    <div class="container py-4">
+        {% if error %}
+        <div class="alert alert-danger">{{ error }}</div>
+        {% else %}
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <div>
+                <h4>搜索: "{{ keyword }}"</h4>
+                <span class="text-muted">共找到 {{ total }} 本相关图书</span>
+            </div>
+            <span class="badge bg-secondary">{{ library.name }}</span>
+        </div>
+
+        {% if books %}
+        <div class="results-list">
+            {% for book in books %}
+            <div class="result-card">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div>
+                        <h5 class="book-title">
+                            <a href="/book/{{ book.book_id }}?library={{ library.key }}">{{ book.title }}</a>
+                        </h5>
+                        <p class="book-meta">
+                            {% if book.author %}作者: {{ book.author }} &nbsp;|&nbsp;{% endif %}
+                            {% if book.publisher %}出版社: {{ book.publisher }} &nbsp;|&nbsp;{% endif %}
+                            {% if book.publish_year %}{{ book.publish_year }}年{% endif %}
+                        </p>
+                    </div>
+                    <div class="text-end">
+                        <span class="badge bg-{{ 'success' if book.available_count > 0 else 'secondary' }} availability-badge">
+                            可借: {{ book.available_count }}/{{ book.total_count }}
+                        </span>
+                    </div>
+                </div>
+                {% if book.holdings %}
+                <div class="holdings-table">
+                    <table class="table table-sm table-hover">
+                        <thead>
+                            <tr>
+                                <th>馆藏位置</th>
+                                <th>索书号</th>
+                                <th>状态</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for h in book.holdings[:3] %}
+                            <tr>
+                                <td>{{ h.location }}</td>
+                                <td><code>{{ h.call_number }}</code></td>
+                                <td class="{{ 'text-success' if h.status.value == '可借' else 'text-danger' }}">{{ h.status.value }}</td>
+                            </tr>
+                            {% endfor %}
+                            {% if book.holdings|length > 3 %}
+                            <tr><td colspan="3" class="text-muted">还有 {{ book.holdings|length - 3 }} 本...</td></tr>
+                            {% endif %}
+                        </tbody>
+                    </table>
+                </div>
+                {% endif %}
+            </div>
+            {% endfor %}
+        </div>
+
+        {% if has_more or page > 1 %}
+        <nav class="mt-4">
+            <ul class="pagination justify-content-center">
+                {% if page > 1 %}
+                <li class="page-item">
+                    <a class="page-link" href="/search?q={{ keyword|urlencode }}&library={{ library.key }}&page={{ page - 1 }}">上一页</a>
+                </li>
+                {% endif %}
+                <li class="page-item active">
+                    <span class="page-link">{{ page }}</span>
+                </li>
+                {% if has_more %}
+                <li class="page-item">
+                    <a class="page-link" href="/search?q={{ keyword|urlencode }}&library={{ library.key }}&page={{ page + 1 }}">下一页</a>
+                </li>
+                {% endif %}
+            </ul>
+        </nav>
+        {% endif %}
+
+        {% else %}
+        <div class="alert alert-info">未找到相关图书，请尝试其他关键词</div>
+        {% endif %}
+        {% endif %}
+
+        <div class="mt-4">
+            <a href="/" class="btn btn-outline-secondary">← 返回首页</a>
+        </div>
+    </div>
+</body>
+</html>
